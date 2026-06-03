@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Stack — MTG Rules Trainer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Spectral:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1a1410;
+    --parchment:#e9ddc4;
+    --parchment-deep:#d8c7a3;
+    --gold:#b8893a;
+    --gold-bright:#e0aa4e;
+    --crimson:#7a1f1f;
+    --green:#3a5a32;
+    --shadow:rgba(26,20,16,.35);
+    --w:#f4eedd; --u:#c9d9e8; --b:#cabfc2; --r:#e3b0a0; --g:#bccca8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    font-family:'Spectral',Georgia,serif;
+    color:var(--ink);
+    min-height:100vh;
+    background:
+      radial-gradient(ellipse at 20% 0%, #efe4ca 0%, transparent 55%),
+      radial-gradient(ellipse at 90% 100%, #e0d0ad 0%, transparent 50%),
+      var(--parchment);
+    background-attachment:fixed;
+    line-height:1.55;
+    position:relative;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:1;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+    mix-blend-mode:multiply;
+  }
+  .wrap{max-width:820px;margin:0 auto;padding:3rem 1.5rem 5rem;position:relative;z-index:2;}
+
+  header{text-align:center;margin-bottom:2.5rem;}
+  .kicker{font-family:'Cinzel';letter-spacing:.35em;font-size:.7rem;text-transform:uppercase;color:var(--gold);margin-bottom:.6rem;}
+  h1{font-family:'Cinzel';font-weight:900;font-size:clamp(2.2rem,7vw,3.6rem);line-height:1;letter-spacing:.02em;
+     background:linear-gradient(180deg,#2a201a,#5a3d1f);-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .sub{margin-top:.7rem;font-style:italic;color:#6a5a44;font-size:1.05rem;}
+  .rule-line{height:2px;width:130px;margin:1.4rem auto 0;
+    background:linear-gradient(90deg,transparent,var(--gold),transparent);}
+
+  /* category select */
+  .cats{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;margin-bottom:1rem;}
+  .cat{font-family:'Cinzel';font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;
+    padding:.45rem .9rem;border:1px solid var(--gold);border-radius:2px;cursor:pointer;
+    background:transparent;color:#6a4f2a;transition:.2s;position:relative;}
+  .cat:hover{background:rgba(184,137,58,.15);}
+  .cat.on{background:var(--ink);color:var(--gold-bright);border-color:var(--ink);}
+  .cat .best{display:block;font-size:.55rem;letter-spacing:.05em;color:#9a7a4a;margin-top:.2rem;text-transform:none;font-style:italic;}
+  .cat.on .best{color:var(--gold-bright);opacity:.85;}
+
+  /* card */
+  .card{
+    background:linear-gradient(170deg,#f3ead4,#e4d4b2);
+    border:1px solid var(--gold);
+    border-radius:6px;
+    padding:2rem 1.9rem 2.2rem;
+    box-shadow:0 18px 40px -18px var(--shadow), inset 0 1px 0 rgba(255,255,255,.4);
+    position:relative;
+    animation:rise .5s cubic-bezier(.2,.8,.2,1);
+  }
+  @keyframes rise{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:none;}}
+  .card::after{content:"";position:absolute;inset:6px;border:1px solid rgba(184,137,58,.4);border-radius:3px;pointer-events:none;}
+
+  .meta{display:flex;justify-content:space-between;align-items:center;font-family:'Cinzel';
+    font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:1.2rem;}
+  .pip{display:inline-flex;align-items:center;gap:.4rem;}
+  .badge{padding:.15rem .55rem;border-radius:999px;font-size:.6rem;border:1px solid currentColor;}
+  .b-W{color:#8a7a4a;} .b-U{color:#3f6e94;} .b-B{color:#5a4a52;} .b-R{color:#9a4030;} .b-G{color:#4a6a3a;} .b-Multi{color:var(--gold);} .b-C{color:#7a6a52;}
+
+  .q{font-size:1.25rem;font-weight:600;margin-bottom:1.4rem;line-height:1.45;}
+  .scenario{font-style:italic;color:#5a4a36;background:rgba(184,137,58,.1);
+    border-left:3px solid var(--gold);padding:.7rem .9rem;margin-bottom:1.2rem;border-radius:0 3px 3px 0;font-size:1rem;}
+
+  /* card visuals */
+  .cards-row{display:flex;flex-wrap:wrap;gap:.8rem;justify-content:center;margin:0 0 1.3rem;}
+  .mtg-card{
+    width:140px;border-radius:7px;overflow:hidden;
+    box-shadow:0 6px 14px -6px rgba(0,0,0,.5);
+    background:#1a1410;
+    position:relative;display:block;flex-shrink:0;
+    transition:transform .2s;
+  }
+  .mtg-card:hover{transform:translateY(-3px) scale(1.02);}
+  .mtg-card img{width:100%;display:block;}
+  .mtg-card .ph{
+    aspect-ratio:5/7;display:flex;align-items:center;justify-content:center;text-align:center;
+    color:var(--gold);font-family:'Cinzel';font-size:.7rem;letter-spacing:.05em;padding:.5rem;
+    background:linear-gradient(160deg,#2a201a,#1a1410);
+    border:1px solid var(--gold);
+  }
+  .mtg-card.loading .ph{animation:pulse 1.4s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{opacity:.5;}50%{opacity:1;}}
+
+  /* stack visualization — horizontal, rightmost resolves first */
+  .stack-wrap{display:flex;flex-direction:column;align-items:center;margin:.5rem 0 1.4rem;max-width:100%;}
+  .stack-label{font-family:'Cinzel';font-size:.65rem;letter-spacing:.15em;text-transform:uppercase;
+    color:var(--gold);margin-bottom:.6rem;}
+  .stack-vis{position:relative;max-width:100%;}
+  .stack-card{
+    position:absolute;top:0;width:150px;border-radius:9px;overflow:hidden;
+    box-shadow:0 8px 18px -6px rgba(0,0,0,.5);background:#1a1410;
+    transition:transform .25s, box-shadow .25s;
+  }
+  .stack-card:hover{transform:translateY(-8px);z-index:999 !important;box-shadow:0 14px 26px -8px rgba(0,0,0,.6);}
+  .stack-card img{width:100%;display:block;}
+  .stack-card .ph{aspect-ratio:5/7;display:flex;align-items:center;justify-content:center;text-align:center;
+    color:var(--gold);font-family:'Cinzel';font-size:.75rem;padding:.5rem;
+    background:linear-gradient(160deg,#2a201a,#1a1410);border:1px solid var(--gold);}
+  .stack-num{
+    position:absolute;top:-10px;left:-10px;z-index:200;
+    width:26px;height:26px;border-radius:50%;
+    background:var(--ink);color:var(--gold-bright);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Cinzel';font-weight:700;font-size:.75rem;
+    border:1px solid var(--gold-bright);
+    box-shadow:0 2px 6px rgba(0,0,0,.4);
+  }
+  .stack-arrow{font-family:'Cinzel';font-size:.6rem;letter-spacing:.2em;color:var(--gold);
+    margin-top:.4rem;text-transform:uppercase;text-align:center;}
+
+  .opts{display:flex;flex-direction:column;gap:.6rem;}
+  .opt{text-align:left;font-family:inherit;font-size:1.02rem;padding:.85rem 1rem;cursor:pointer;
+    background:rgba(255,255,255,.4);border:1px solid var(--parchment-deep);border-radius:4px;
+    transition:.18s;display:flex;gap:.7rem;align-items:flex-start;color:var(--ink);}
+  .opt:hover:not(:disabled){border-color:var(--gold);background:rgba(255,255,255,.7);transform:translateX(3px);}
+  .opt .ltr{font-family:'Cinzel';font-weight:700;color:var(--gold);flex-shrink:0;}
+  .opt.correct{background:rgba(58,90,50,.22);border-color:var(--green);}
+  .opt.wrong{background:rgba(122,31,31,.16);border-color:var(--crimson);}
+  .opt:disabled{cursor:default;}
+
+  .explain{margin-top:1.3rem;padding:1rem 1.1rem;border-radius:4px;background:rgba(26,20,16,.06);
+    border:1px dashed var(--gold);font-size:1rem;animation:rise .4s;display:none;}
+  .explain.show{display:block;}
+  .explain b{font-family:'Cinzel';font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);display:block;margin-bottom:.4rem;}
+  .ref{margin-top:.6rem;font-size:.82rem;color:#7a6a52;font-style:italic;}
+
+  .nav{display:flex;justify-content:space-between;align-items:center;margin-top:1.6rem;gap:1rem;flex-wrap:wrap;}
+  .btn{font-family:'Cinzel';font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:.78rem;
+    padding:.7rem 1.4rem;border:none;border-radius:3px;cursor:pointer;transition:.2s;
+    background:var(--ink);color:var(--gold-bright);}
+  .btn:hover:not(:disabled){background:#332720;}
+  .btn:disabled{opacity:.3;cursor:default;}
+  .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--ink);}
+  .btn.ghost:hover:not(:disabled){background:rgba(26,20,16,.08);}
+
+  .progress{font-family:'Cinzel';font-size:.72rem;letter-spacing:.1em;color:#7a6a52;}
+  .bar{height:4px;background:var(--parchment-deep);border-radius:2px;overflow:hidden;margin-bottom:1.6rem;}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold-bright));transition:width .4s;}
+
+  /* results */
+  .results{text-align:center;padding:1rem 0;}
+  .score-num{font-family:'Cinzel';font-weight:900;font-size:4rem;line-height:1;
+    background:linear-gradient(180deg,var(--gold-bright),var(--crimson));-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .verdict{font-family:'Cinzel';letter-spacing:.1em;text-transform:uppercase;font-size:1rem;margin:.6rem 0 .4rem;}
+  .best-note{font-size:.85rem;color:#7a6a52;font-style:italic;margin-bottom:1.4rem;}
+  footer{text-align:center;margin-top:3rem;font-size:.8rem;color:#8a7a60;font-style:italic;}
+  footer a{color:var(--gold);}
+  .err{color:var(--crimson);font-style:italic;font-size:.85rem;text-align:center;margin:1rem 0;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker">A Rules &amp; Interactions Trainer</div>
+    <h1>The Stack</h1>
+    <div class="sub">Resolve your understanding, one ruling at a time.</div>
+    <div class="rule-line"></div>
+  </header>
+
+  <div class="cats" id="cats"></div>
+  <div class="bar"><i id="barFill" style="width:0"></i></div>
+  <div id="app"></div>
+
+  <footer>
+    Unofficial fan project. Card images &amp; data from <a href="https://scryfall.com" target="_blank" rel="noopener">Scryfall</a>. Card names &amp; rules © Wizards of the Coast.<br>
+    Add questions by editing the <code>QUESTIONS</code> array in <code>index.html</code>.
+  </footer>
+</div>
+
+<script>
+/* ============================================================
+   EDIT YOUR QUESTIONS HERE
+   - category:    groups questions and creates a filter button
+   - difficulty:  "Basic" | "Intermediate" | "Advanced"
+   - color:       "W"|"U"|"B"|"R"|"G"|"Multi"|"C" — flavor badge
+   - scenario:    optional board-state setup (italic box)
+   - cards:       optional array of card names to show as inline thumbnails
+   - stack:       optional array of card names representing the stack,
+                  TOP TO BOTTOM (stack[0] resolves first / is on top)
+                  if present, renders as an overlapping stack visualization
+                  instead of inline cards
+   - options:     array of answer strings (order is randomized at render time)
+   - answer:      index of the correct option in the ORIGINAL `options` array
+   - explain:     why it's correct
+   - ref:         optional rule citation
+   ============================================================ */
+const QUESTIONS = [
+  {
+    category:"The Stack", difficulty:"Basic", color:"U",
+    scenario:"You cast Brainstorm (a blue instant).",
+    q:"What happens immediately after it's put on the stack?",
+    cards:["Brainstorm"],
+    options:[
+      "It resolves right away",
+      "The active player receives priority",
+      "You (the caster) receive priority again",
+      "All triggered abilities resolve first"
+    ],
+    answer:2,
+    explain:"After a spell or ability is put on the stack, the player who cast it receives priority. Nothing resolves until all players pass priority in succession without anything new being added.",
+    ref:"CR 117.3c, 608.2"
+  },
+  {
+    category:"The Stack", difficulty:"Intermediate", color:"R",
+    scenario:"Your opponent targets your Grizzly Bears (2/2) with Lightning Bolt (deals 3 damage). In response, you cast Giant Growth (+3/+3 until end of turn) on it.",
+    q:"In what order do these resolve, and what is the result?",
+    cards:["Grizzly Bears"],
+    stack:["Giant Growth","Lightning Bolt"],
+    options:[
+      "Bolt resolves first; creature dies before Giant Growth applies",
+      "Giant Growth resolves first; creature becomes 5/5, then survives Bolt as a 5/2",
+      "Both resolve simultaneously; creature is a 5/5 that takes 3 damage",
+      "Giant Growth resolves first; creature is 5/5, takes 3 damage, survives as 5/5 with 3 marked damage"
+    ],
+    answer:3,
+    explain:"The stack is last-in, first-out. Giant Growth (cast last) resolves first, making the creature 5/5. Then Lightning Bolt resolves, dealing 3 damage. A 5/5 with 3 marked damage has not been dealt lethal damage (lethal = 5), so it survives. Damage stays marked until end of turn.",
+    ref:"CR 405.5, 120.3, 121.3"
+  },
+  {
+    category:"The Stack", difficulty:"Intermediate", color:"U",
+    scenario:"Your opponent casts Lightning Bolt targeting your Birds of Paradise. In response, you cast Counterspell targeting the Bolt.",
+    q:"What happens when the stack resolves?",
+    cards:["Birds of Paradise"],
+    stack:["Counterspell","Lightning Bolt"],
+    options:[
+      "Both spells fizzle, since they target each other",
+      "Counterspell resolves first, countering the Bolt; the Bolt never resolves",
+      "Lightning Bolt resolves first because it was cast first",
+      "Both effects happen, but Bolt deals only 1 damage"
+    ],
+    answer:1,
+    explain:"Counterspell was cast last and is on top of the stack, so it resolves first. A countered spell is removed from the stack and put into its owner's graveyard without resolving — Lightning Bolt never deals its damage.",
+    ref:"CR 405.5, 701.5a"
+  },
+  {
+    category:"The Stack", difficulty:"Advanced", color:"G",
+    scenario:"You cast Krosan Grip (split second) targeting your opponent's Sol Ring.",
+    q:"Can your opponent cast Counterspell in response?",
+    cards:["Krosan Grip","Sol Ring"],
+    options:[
+      "Yes, instants can always be cast in response to spells",
+      "Yes, but only if Counterspell was already in their hand when Krosan Grip was cast",
+      "No — while a spell with split second is on the stack, players can't cast spells or activate abilities other than mana abilities",
+      "Only if they pay an additional cost equal to Krosan Grip's mana cost"
+    ],
+    answer:2,
+    explain:"Split second prevents players from casting spells or activating abilities that aren't mana abilities while the split-second spell is on the stack. Triggered abilities still trigger normally, and mana abilities can still be activated.",
+    ref:"CR 702.61"
+  },
+  {
+    category:"The Stack", difficulty:"Intermediate", color:"U",
+    scenario:"You cast Twincast (copy target instant or sorcery spell) targeting an opponent's Lightning Bolt that's targeting you.",
+    q:"What can you do with the copy?",
+    cards:["Twincast","Lightning Bolt"],
+    options:[
+      "Nothing — copies inherit the original's targets and can't be changed",
+      "Choose any new legal target for the copy, including the opponent",
+      "Only redirect to another creature, not to a player",
+      "The copy automatically targets the original's controller"
+    ],
+    answer:1,
+    explain:"When a spell is copied, the copy is put on the stack with the same targets by default, but the controller of the copy may choose new legal targets. So you can redirect the Bolt copy to the opponent.",
+    ref:"CR 707.10"
+  },
+
+  {
+    category:"Layers", difficulty:"Advanced", color:"Multi",
+    scenario:"Your Watchwolf (2/2) is enchanted by Aura A (\"Enchanted creature is 0/1\") and also has a +1/+1 counter on it and Aura B (\"Enchanted creature gets +2/+2\").",
+    q:"What are its final power and toughness?",
+    cards:["Watchwolf"],
+    options:[
+      "0/1",
+      "3/4",
+      "2/2",
+      "5/6"
+    ],
+    answer:1,
+    explain:"Layer 7b (set P/T) applies first: 0/1. Layer 7c (modify P/T, including +N/+N from Auras): +2/+2 → 2/3. Layer 7d (counters): +1/+1 → 3/4. Setting effects always apply before modifications regardless of timestamp.",
+    ref:"CR 613.4 (layer 7 sublayers)"
+  },
+  {
+    category:"Layers", difficulty:"Advanced", color:"G",
+    scenario:"You control Maro (\"Maro's power and toughness are each equal to the number of cards in your hand\"). You have 3 cards in hand and put a +1/+1 counter on Maro.",
+    q:"What is Maro's power and toughness?",
+    cards:["Maro"],
+    options:[
+      "3/3",
+      "4/4",
+      "1/1",
+      "It can't have counters because its P/T is defined by an ability"
+    ],
+    answer:1,
+    explain:"Maro's characteristic-defining ability sets P/T in layer 7b based on cards in hand (3/3). Counters apply in layer 7d, adding +1/+1 → 4/4.",
+    ref:"CR 613.4d, 604.3"
+  },
+  {
+    category:"Layers", difficulty:"Intermediate", color:"R",
+    scenario:"You cast Conspiracy naming \"Goblin.\" You control Loyal Cathar (a 2/2 Human Soldier).",
+    q:"What happens to the Loyal Cathar?",
+    cards:["Conspiracy","Loyal Cathar"],
+    options:[
+      "Nothing — Conspiracy only affects creatures of the chosen type already",
+      "It becomes a Goblin (its creature types are replaced) and loses Human and Soldier",
+      "It gains the Goblin type in addition to Human and Soldier",
+      "It dies as a state-based action since it conflicts"
+    ],
+    answer:1,
+    explain:"Conspiracy says \"Creature cards you own that aren't on the battlefield, creature spells you control, and creatures you control are the chosen type.\" In layer 4 (type-changing effects), this replaces existing creature types entirely.",
+    ref:"CR 613.1d, 205.3"
+  },
+
+  {
+    category:"State-Based Actions", difficulty:"Basic", color:"B",
+    scenario:"Your Llanowar Elves (1/1) is hit by a -1/-1 effect, reducing its toughness to 0.",
+    q:"When does it die?",
+    cards:["Llanowar Elves"],
+    options:[
+      "Only when its controller chooses to sacrifice it",
+      "At the next cleanup step",
+      "Immediately, the next time a player would receive priority",
+      "When combat damage is dealt"
+    ],
+    answer:2,
+    explain:"State-based actions are checked whenever a player would receive priority (and at a few other defined moments). A creature with toughness 0 or less is put into its owner's graveyard — this doesn't use the stack and can't be responded to.",
+    ref:"CR 704.5f, 704.3"
+  },
+  {
+    category:"State-Based Actions", difficulty:"Intermediate", color:"G",
+    scenario:"Your Walking Ballista has two +1/+1 counters and three -1/-1 counters on it.",
+    q:"After the next state-based action check, what counters remain?",
+    cards:["Walking Ballista"],
+    options:[
+      "Two +1/+1 counters and three -1/-1 counters",
+      "One -1/-1 counter",
+      "No counters",
+      "One +1/+1 counter and two -1/-1 counters"
+    ],
+    answer:1,
+    explain:"If a permanent has both +1/+1 and -1/-1 counters, N of each are removed where N is the smaller of the two amounts. min(2,3)=2, so 2 of each are removed, leaving one -1/-1 counter.",
+    ref:"CR 704.5r"
+  },
+  {
+    category:"State-Based Actions", difficulty:"Intermediate", color:"W",
+    scenario:"You control two copies of Captain Sisay, cast on different turns.",
+    q:"What happens, and when?",
+    cards:["Captain Sisay"],
+    options:[
+      "Both are exiled immediately",
+      "The most recently cast one dies",
+      "As an SBA, you choose one to keep; the rest are put into their owner's graveyard",
+      "Nothing — the legendary rule was removed in 2013"
+    ],
+    answer:2,
+    explain:"The \"legend rule\" is a state-based action: if a player controls two or more legendary permanents with the same name, that player chooses one and the rest are put into their owners' graveyards. The 2013 rule change made it per-player rather than globally exclusive.",
+    ref:"CR 704.5j"
+  },
+
+  {
+    category:"Replacement Effects", difficulty:"Intermediate", color:"W",
+    scenario:"You control Rhox Faithmender and Alhammarret's Archive. Both say (in effect): \"If you would gain life, you gain twice that much life instead.\" You're about to gain 2 life.",
+    q:"How much life do you actually gain, and who decides the order?",
+    cards:["Rhox Faithmender","Alhammarret's Archive"],
+    options:[
+      "4 — only one doubler applies per event",
+      "8 — you (the affected player) choose the order; each replacement applies once",
+      "16 — both effects apply repeatedly until no more replacements remain",
+      "2 — replacement effects of the same kind cancel each other"
+    ],
+    answer:1,
+    explain:"When multiple replacement effects would apply to the same event, the affected player (or controller of the affected object) chooses one to apply, then re-evaluates. Each replacement effect applies only once per event. Both doublers fire: 2 → 4 → 8. The player makes the choice even when (as here) the order doesn't change the result.",
+    ref:"CR 616.1"
+  },
+  {
+    category:"Replacement Effects", difficulty:"Advanced", color:"B",
+    scenario:"Your Vampire Nighthawk (flying, deathtouch, lifelink) deals 2 combat damage to your opponent.",
+    q:"Does lifelink use the stack — i.e., could your opponent respond between the damage and your life gain?",
+    cards:["Vampire Nighthawk"],
+    options:[
+      "Yes — a triggered ability goes on the stack each time damage is dealt",
+      "No — lifelink is a static ability; life gain happens at the same time as the damage",
+      "Only for the first instance of damage in a turn",
+      "Yes, but only in multiplayer formats"
+    ],
+    answer:1,
+    explain:"Since M11, lifelink is a static ability. Damage dealt by a source with lifelink causes its controller to gain that much life at the same time the damage is dealt. It doesn't trigger and can't be responded to between damage and life gain.",
+    ref:"CR 702.15b"
+  },
+
+  {
+    category:"Combat", difficulty:"Intermediate", color:"G",
+    scenario:"You attack with Krosan Tusker (6/5, trample). The defender blocks with a single 2/2.",
+    q:"How much damage can you assign to the defending player?",
+    cards:["Krosan Tusker"],
+    options:[
+      "0 — all 6 must be assigned to the blocker",
+      "Up to 4, after assigning at least 2 to the blocker",
+      "All 6, since trample ignores blockers",
+      "3, split evenly between blocker and player"
+    ],
+    answer:1,
+    explain:"With trample, you must assign at least lethal damage to each blocker (its toughness minus damage already marked) before assigning any to the defending player or planeswalker. Lethal for the 2/2 is 2, so 4 can trample over.",
+    ref:"CR 702.19b"
+  },
+  {
+    category:"Combat", difficulty:"Advanced", color:"R",
+    scenario:"You attack with Charging Rhino (4/4, trample). Your opponent blocks with a 2/2 with deathtouch.",
+    q:"What's the minimum damage you must assign to the blocker to assign the rest to the player?",
+    cards:["Charging Rhino"],
+    options:[
+      "2 (the blocker's toughness)",
+      "4 (all damage goes to the blocker)",
+      "1 (deathtouch makes any nonzero damage \"lethal\" for trample purposes)",
+      "0 (deathtouch is irrelevant to the attacker)"
+    ],
+    answer:2,
+    explain:"For trample, \"lethal damage\" is the damage needed to be assigned for it to be considered lethal. Deathtouch means any nonzero amount of damage is enough, so 1 to the blocker, 3 over to the player.",
+    ref:"CR 702.19c, 702.2b"
+  },
+  {
+    category:"Combat", difficulty:"Intermediate", color:"W",
+    scenario:"Your 1/1 with first strike and deathtouch attacks. Your opponent blocks with a Centaur Courser (3/3, no abilities).",
+    q:"What happens?",
+    cards:["Centaur Courser"],
+    options:[
+      "The 1/1 dies; the 3/3 survives with 1 damage marked",
+      "Both die — first strike doesn't matter against a 3/3",
+      "The 3/3 dies; the 1/1 survives, unharmed",
+      "Both survive — 1 damage isn't enough for either"
+    ],
+    answer:2,
+    explain:"In the first-strike damage step, the 1/1 deals 1 damage to the 3/3. Because the source has deathtouch, any nonzero damage is lethal. The 3/3 dies as a state-based action before the normal damage step, so it never deals damage back.",
+    ref:"CR 702.2b, 510.1, 510.2"
+  },
+  {
+    category:"Combat", difficulty:"Advanced", color:"R",
+    scenario:"You attack with Loxodon Smiter (4/4). Your opponent blocks with Trained Armodon (3/3). Before damage is dealt, you cast Giant Growth (+3/+3 until end of turn) on Loxodon Smiter.",
+    q:"What is the combat outcome?",
+    cards:["Loxodon Smiter","Trained Armodon","Giant Growth"],
+    options:[
+      "Both creatures die — combat damage assignments were locked in at declare-blockers",
+      "Loxodon Smiter (now 7/7) kills Trained Armodon and survives as a 7/7 with 3 damage marked",
+      "Only Trained Armodon dies; Loxodon Smiter takes no damage because Giant Growth resolved first",
+      "Giant Growth fizzles — you can't pump a blocked creature"
+    ],
+    answer:1,
+    explain:"Combat damage is determined when the damage step begins, based on each creature's current power. Giant Growth resolved before the damage step, so Loxodon Smiter is 7/7. It deals 7 to Trained Armodon (lethal) and takes 3 back. A 7/7 with 3 marked damage hasn't been dealt lethal damage and survives; damage clears at end of turn.",
+    ref:"CR 510.1, 121.3"
+  },
+
+  {
+    category:"Priority & Timing", difficulty:"Advanced", color:"U",
+    scenario:"It is your opponent's turn. You control Kami of the Crescent Moon (\"At the beginning of each player's draw step, that player draws an additional card.\"). The draw step is about to begin.",
+    q:"After the trigger is put on the stack, who receives priority first?",
+    cards:["Kami of the Crescent Moon"],
+    options:[
+      "You, since you control the triggered ability",
+      "The active player (whose turn it is)",
+      "Whoever has the higher life total",
+      "No one — triggers resolve before any player gets priority"
+    ],
+    answer:1,
+    explain:"Triggered abilities are put on the stack the next time a player would receive priority. After SBAs are checked and triggers are placed, the active player receives priority first, regardless of who controls the trigger.",
+    ref:"CR 117.3a, 603.3"
+  },
+  {
+    category:"Priority & Timing", difficulty:"Basic", color:"W",
+    scenario:"You hold Day of Judgment (a sorcery) in your hand and want to cast it.",
+    q:"When can you normally cast it?",
+    cards:["Day of Judgment"],
+    options:[
+      "Any time you have priority",
+      "Only during your own turn, during a main phase, with the stack empty, while you have priority",
+      "On your own turn at any time the stack is empty",
+      "Only during your upkeep"
+    ],
+    answer:1,
+    explain:"Sorcery-speed timing requires: your turn, a main phase (pre-combat or post-combat), the stack is empty, and you have priority. Instants ignore all of these restrictions.",
+    ref:"CR 307.1, 117.1a"
+  },
+  {
+    category:"Priority & Timing", difficulty:"Intermediate", color:"B",
+    scenario:"You control Sygg, River Cutthroat. Its trigger \"At the beginning of each end step, if an opponent lost 3 or more life this turn, you may draw a card\" just went on the stack.",
+    q:"Can players cast spells or activate abilities in response?",
+    cards:["Sygg, River Cutthroat"],
+    options:[
+      "No — end-of-turn triggers resolve before any player gets priority",
+      "Yes — once it's on the stack, players receive priority and may cast instants and activate abilities in response",
+      "Only the active player may respond",
+      "Only if the trigger targets something"
+    ],
+    answer:1,
+    explain:"Once a triggered ability is put on the stack at the beginning of the end step, the active player receives priority and players can cast instants or activate abilities in response, like any other ability on the stack.",
+    ref:"CR 603.3, 117.3"
+  },
+
+  {
+    category:"Triggered Abilities", difficulty:"Intermediate", color:"B",
+    scenario:"You control Blood Artist (\"Whenever a creature dies, target player loses 1 life and you gain 1 life.\") and a 1/1 creature. Your opponent casts Doom Blade on your 1/1. In response, you sacrifice the 1/1 to another ability.",
+    q:"What's the order on the stack and what resolves?",
+    cards:["Blood Artist","Doom Blade"],
+    options:[
+      "Doom Blade is countered on resolution (illegal target); no Blood Artist trigger occurs",
+      "Sacrifice → Blood Artist triggers and resolves → Doom Blade fizzles (no legal target)",
+      "Doom Blade still resolves and destroys nothing",
+      "Blood Artist triggers twice — once for the sacrifice, once for Doom Blade"
+    ],
+    answer:1,
+    explain:"Activating the sac ability puts it on the stack above Doom Blade. It resolves, the 1/1 dies, and Blood Artist triggers and goes on the stack. Blood Artist resolves (you gain 1, opponent loses 1). Then Doom Blade tries to resolve; its only target is now illegal, so it does nothing (it's not technically countered unless all targets are illegal — which they are here, so it is removed from the stack without effect).",
+    ref:"CR 608.2b, 603.2"
+  },
+  {
+    category:"Triggered Abilities", difficulty:"Advanced", color:"R",
+    scenario:"You cast Inferno Titan. Its ETB ability triggers (\"deal 3 damage divided as you choose among one, two, or three targets\"), but there are no legal targets on the battlefield.",
+    q:"What happens to the triggered ability?",
+    cards:["Inferno Titan"],
+    options:[
+      "The ability still goes on the stack but does nothing",
+      "The ability is removed from the stack and never triggers",
+      "The ability triggers but isn't put on the stack since it has no legal targets",
+      "The creature doesn't enter the battlefield"
+    ],
+    answer:2,
+    explain:"If a triggered ability requires a target and no legal target exists at the time it would be put on the stack, the ability is removed from the stack (it triggers but doesn't go on the stack).",
+    ref:"CR 603.3d"
+  },
+
+  {
+    category:"Activated & Mana Abilities", difficulty:"Basic", color:"R",
+    q:"You tap a Mountain to add {R}. Can your opponent respond?",
+    cards:["Mountain"],
+    options:[
+      "Yes, by casting an instant",
+      "No — mana abilities don't use the stack and resolve immediately",
+      "Only if they also tap a land",
+      "Only with a counterspell that says \"counter activated ability\""
+    ],
+    answer:1,
+    explain:"A mana ability is an activated or triggered ability that produces mana, doesn't target, and isn't a loyalty ability. Mana abilities resolve immediately without going on the stack and can't be responded to.",
+    ref:"CR 605.1, 605.3"
+  },
+  {
+    category:"Activated & Mana Abilities", difficulty:"Intermediate", color:"W",
+    scenario:"You control Liliana of the Veil and want to use her abilities as much as possible this turn.",
+    q:"How many times can you activate her loyalty abilities in one turn?",
+    cards:["Liliana of the Veil"],
+    options:[
+      "As many times as you can pay for",
+      "Once per planeswalker per turn, and only at sorcery speed by its controller",
+      "Twice per planeswalker per turn",
+      "Once per turn total, across all planeswalkers you control"
+    ],
+    answer:1,
+    explain:"A planeswalker's loyalty ability may be activated only any time a sorcery could be cast, only by its controller, and only if no loyalty ability of that planeswalker has been activated this turn.",
+    ref:"CR 606.5"
+  },
+
+  {
+    category:"Hexproof & Protection", difficulty:"Basic", color:"G",
+    scenario:"You control Troll Ascetic (hexproof). Your opponent casts Wrath of God (destroy all creatures).",
+    q:"Does Troll Ascetic survive?",
+    cards:["Troll Ascetic","Wrath of God"],
+    options:[
+      "Yes — hexproof protects from all spells and abilities",
+      "No — Wrath of God doesn't target; hexproof only prevents being targeted",
+      "Only if it was cast first",
+      "Yes, if you pay 1 mana"
+    ],
+    answer:1,
+    explain:"Hexproof prevents your creature from being the target of spells or abilities your opponents control. Wrath of God affects all creatures but does not target any of them, so hexproof does nothing here.",
+    ref:"CR 702.11"
+  },
+  {
+    category:"Hexproof & Protection", difficulty:"Intermediate", color:"W",
+    scenario:"You control Paladin en-Vec (protection from black and red). Your opponent casts Lightning Bolt targeting it. In response, you do nothing.",
+    q:"What happens when Lightning Bolt resolves?",
+    cards:["Paladin en-Vec","Lightning Bolt"],
+    options:[
+      "The Bolt is countered on resolution because its only target is illegal",
+      "It resolves normally and deals 3 damage",
+      "It deals damage to the opponent instead",
+      "Your creature loses protection because it was targeted"
+    ],
+    answer:0,
+    explain:"Protection from a color means the permanent can't be targeted by spells or abilities of that color. Lightning Bolt is red. Targets are checked again on resolution; if all targets are illegal, the spell is removed from the stack without effect.",
+    ref:"CR 702.16, 608.2b"
+  },
+
+  {
+    category:"Counters & SBAs", difficulty:"Basic", color:"Multi",
+    scenario:"Your opponent's effects have reduced your Chandra Nalaar to 0 loyalty counters.",
+    q:"What happens to her?",
+    cards:["Chandra Nalaar"],
+    options:[
+      "It survives but can't activate abilities",
+      "It's put into its owner's graveyard as a state-based action",
+      "It's exiled until end of turn",
+      "Its controller chooses to keep it or sacrifice it"
+    ],
+    answer:1,
+    explain:"As a state-based action, a planeswalker with 0 loyalty counters is put into its owner's graveyard.",
+    ref:"CR 704.5i"
+  },
+];
+
+/* ============================================================
+   ENGINE
+   ============================================================ */
+const app = document.getElementById('app');
+const catsEl = document.getElementById('cats');
+const barFill = document.getElementById('barFill');
+
+const CACHE_KEY = 'mtg-quiz-card-cache-v1';
+const BEST_KEY  = 'mtg-quiz-best-v1';
+
+let cardCache = {};
+try { cardCache = JSON.parse(localStorage.getItem(CACHE_KEY) || '{}'); } catch(e){ cardCache = {}; }
+
+let bestScores = {};
+try { bestScores = JSON.parse(localStorage.getItem(BEST_KEY) || '{}'); } catch(e){ bestScores = {}; }
+
+let activeCat = "All";
+let pool = [];
+let idx = 0;
+let score = 0;
+let answered = false;
+let displayOrder = [];      // permutation for current question's options
+let missedThisRun = [];     // question objects the user got wrong
+
+const categories = ["All", ...new Set(QUESTIONS.map(q=>q.category))];
+
+/* ---------- Scryfall card fetching with localStorage cache ---------- */
+async function fetchCard(name){
+  if (cardCache[name]) return cardCache[name];
+  try {
+    const url = `https://api.scryfall.com/cards/named?exact=${encodeURIComponent(name)}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('not ok');
+    const data = await res.json();
+    const face = data.card_faces && data.card_faces[0] && data.card_faces[0].image_uris ? data.card_faces[0] : null;
+    const minimal = {
+      name: data.name,
+      image: (data.image_uris && data.image_uris.normal) || (face && face.image_uris.normal) || null,
+      scryfall_uri: data.scryfall_uri || null,
+    };
+    cardCache[name] = minimal;
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify(cardCache)); } catch(e){}
+    return minimal;
+  } catch(e){
+    return { name, image: null, scryfall_uri: null, error: true };
+  }
+}
+
+function cardEl(name, opts={}){
+  const wrap = document.createElement(opts.stack ? 'div' : 'a');
+  wrap.className = (opts.stack ? 'stack-card' : 'mtg-card') + ' loading';
+  if (!opts.stack) {
+    wrap.href = '#'; wrap.target = '_blank'; wrap.rel = 'noopener';
+    wrap.onclick = (e)=>{ if (wrap.dataset.uri) { wrap.href = wrap.dataset.uri; } };
+  }
+  const ph = document.createElement('div');
+  ph.className = 'ph';
+  ph.textContent = name;
+  wrap.appendChild(ph);
+
+  fetchCard(name).then(card=>{
+    wrap.classList.remove('loading');
+    if (card.image){
+      const img = document.createElement('img');
+      img.src = card.image;
+      img.alt = card.name;
+      img.loading = 'lazy';
+      wrap.innerHTML = '';
+      wrap.appendChild(img);
+      if (!opts.stack && card.scryfall_uri){
+        wrap.href = card.scryfall_uri;
+        wrap.dataset.uri = card.scryfall_uri;
+      }
+    } else {
+      ph.textContent = name + (card.error ? ' (offline)' : '');
+    }
+  });
+  return wrap;
+}
+
+function renderCardsRow(names){
+  const row = document.createElement('div');
+  row.className = 'cards-row';
+  names.forEach(n => row.appendChild(cardEl(n)));
+  return row;
+}
+
+function renderStack(names){
+  // names[0] resolves first (top of the stack).
+  // Render horizontally: rightmost card = resolves first.
+  // Each card to the right overlaps the previous one by a small amount (just the border).
+  const wrap = document.createElement('div');
+  wrap.className = 'stack-wrap';
+
+  const lbl = document.createElement('div');
+  lbl.className = 'stack-label';
+  lbl.textContent = 'The Stack  ·  rightmost resolves first  →';
+  wrap.appendChild(lbl);
+
+  const vis = document.createElement('div');
+  vis.className = 'stack-vis';
+
+  // Tweak these to change stack positioning:
+  const CARD_W   = 150;                 // card width in px
+  const CARD_H   = CARD_W * 7/5;        // MTG card aspect ratio
+  const OVERLAP  = 12;                  // px the right card covers of the left card's edge
+  const STEP     = CARD_W - OVERLAP;    // horizontal distance between successive cards
+
+  vis.style.width  = (CARD_W + (names.length - 1) * STEP) + 'px';
+  vis.style.height = CARD_H + 'px';
+
+  names.forEach((n, stackIdx) => {
+    // visualIdx 0 = leftmost (cast first); names.length-1 = rightmost (resolves first)
+    const visualIdx = names.length - 1 - stackIdx;
+    const c = cardEl(n, {stack:true});
+    c.style.left = (visualIdx * STEP) + 'px';
+    c.style.zIndex = visualIdx + 1; // rightmost on top
+    const num = document.createElement('div');
+    num.className = 'stack-num';
+    num.textContent = (stackIdx + 1); // 1 = next to resolve
+    c.appendChild(num);
+    vis.appendChild(c);
+  });
+  wrap.appendChild(vis);
+
+  const arr = document.createElement('div');
+  arr.className = 'stack-arrow';
+  arr.textContent = `← cast first  ·  resolves first →`;
+  wrap.appendChild(arr);
+
+  return wrap;
+}
+
+/* ---------- Quiz flow ---------- */
+function renderCats(){
+  catsEl.innerHTML = "";
+  categories.forEach(c=>{
+    const b=document.createElement('button');
+    b.className="cat"+(c===activeCat?" on":"");
+    const best = bestScores[c];
+    b.innerHTML = `${c}${best ? `<span class="best">best ${best.score}/${best.total}</span>` : ''}`;
+    b.onclick=()=>{activeCat=c;startQuiz();};
+    catsEl.appendChild(b);
+  });
+}
+
+function startQuiz(subset){
+  pool = subset || (activeCat==="All" ? [...QUESTIONS] : QUESTIONS.filter(q=>q.category===activeCat));
+  shuffleInPlace(pool);
+  idx=0;score=0;answered=false;missedThisRun=[];
+  renderCats();
+  renderQuestion();
+}
+
+function shuffleInPlace(arr){
+  for(let i=arr.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]]=[arr[j],arr[i]];
+  }
+}
+
+function renderQuestion(){
+  if(idx>=pool.length){return renderResults();}
+  const q=pool[idx];
+  barFill.style.width = (idx/pool.length*100)+"%";
+  answered=false;
+
+  // Shuffle options: build a permutation that maps display index -> original index
+  displayOrder = q.options.map((_,i)=>i);
+  shuffleInPlace(displayOrder);
+
+  app.innerHTML = '';
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML = `
+    <div class="meta">
+      <span class="pip"><span class="badge b-${q.color}">${q.color}</span> ${q.category}</span>
+      <span>${q.difficulty} · ${idx+1}/${pool.length}</span>
+    </div>
+    ${q.scenario?`<div class="scenario">${q.scenario}</div>`:""}
+    <div class="q">${q.q}</div>
+  `;
+
+  // Insert card visuals: cards row first (context creatures/spells), then stack viz.
+  if (q.cards && q.cards.length) {
+    card.appendChild(renderCardsRow(q.cards));
+  }
+  if (q.stack && q.stack.length) {
+    card.appendChild(renderStack(q.stack));
+  }
+
+  const opts = document.createElement('div');
+  opts.className = 'opts';
+  const letters=["A","B","C","D","E","F"];
+  displayOrder.forEach((origIdx, displayedIdx)=>{
+    const b=document.createElement('button');
+    b.className="opt";
+    b.innerHTML=`<span class="ltr">${letters[displayedIdx]}</span><span>${q.options[origIdx]}</span>`;
+    b.onclick=()=>choose(origIdx, displayedIdx, q, opts);
+    opts.appendChild(b);
+  });
+  card.appendChild(opts);
+
+  const explain = document.createElement('div');
+  explain.className = 'explain';
+  explain.id = 'explain';
+  explain.innerHTML = `<b>Ruling</b><span>${q.explain}</span>${q.ref?`<div class="ref">— ${q.ref}</div>`:""}`;
+  card.appendChild(explain);
+
+  const nav = document.createElement('div');
+  nav.className = 'nav';
+  nav.innerHTML = `
+    <span class="progress">Score: ${score}</span>
+    <button class="btn" id="next" disabled>Next →</button>
+  `;
+  card.appendChild(nav);
+
+  app.appendChild(card);
+  document.getElementById('next').onclick=()=>{idx++;renderQuestion();};
+}
+
+function choose(origIdx, displayedIdx, q, optsEl){
+  if(answered)return;
+  answered=true;
+  const btns=[...optsEl.children];
+  btns.forEach((b,bi)=>{
+    b.disabled=true;
+    // bi is the displayed index; map back to original
+    const itsOrig = displayOrder[bi];
+    if (itsOrig === q.answer) b.classList.add('correct');
+    else if (bi === displayedIdx) b.classList.add('wrong');
+  });
+  const correct = origIdx === q.answer;
+  if(correct) score++;
+  else missedThisRun.push(q);
+  document.getElementById('explain').classList.add('show');
+  const next=document.getElementById('next');
+  next.disabled=false;
+  next.textContent = idx+1>=pool.length ? "See Results →" : "Next →";
+  document.querySelector('.progress').textContent="Score: "+score;
+}
+
+function renderResults(){
+  barFill.style.width="100%";
+  const pct=Math.round(score/pool.length*100);
+  let verdict="Mana Screwed";
+  if(pct>=90)verdict="Head Judge";
+  else if(pct>=70)verdict="Rules Sharp";
+  else if(pct>=50)verdict="Getting There";
+
+  // Update best score for this category
+  const key = activeCat;
+  const prev = bestScores[key];
+  let newBest = false;
+  if (!prev || score > prev.score || (score === prev.score && pool.length > prev.total)) {
+    bestScores[key] = { score, total: pool.length, date: new Date().toISOString() };
+    newBest = !!prev;
+    try { localStorage.setItem(BEST_KEY, JSON.stringify(bestScores)); } catch(e){}
+  }
+  const bestLine = newBest ? '★ New best for this category' : (prev ? `Previous best: ${prev.score}/${prev.total}` : '');
+
+  app.innerHTML = '';
+  const card = document.createElement('div');
+  card.className = 'card results';
+  card.innerHTML = `
+    <div class="score-num">${score}/${pool.length}</div>
+    <div class="verdict">${verdict} · ${pct}%</div>
+    <div class="best-note">${bestLine}</div>
+    <p style="font-style:italic;color:#6a5a44;margin-bottom:1.6rem;">
+      ${pct>=70?"Your stack is well-ordered.":"Review the rulings and untap for another round."}
+    </p>
+    <div class="nav" style="justify-content:center;">
+      <button class="btn" id="again">↻ Play Again</button>
+      ${missedThisRun.length?`<button class="btn ghost" id="review">Review Missed (${missedThisRun.length})</button>`:''}
+    </div>
+  `;
+  app.appendChild(card);
+  document.getElementById('again').onclick = ()=>startQuiz();
+  const rev = document.getElementById('review');
+  if (rev) rev.onclick = ()=>startQuiz([...missedThisRun]);
+  renderCats();
+}
+
+renderCats();
+startQuiz();
+</script>
+</body>
+</html>
